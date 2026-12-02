@@ -246,7 +246,7 @@ Linux `top` 的官方手册说明，SHR 包含可被其他进程使用的驻留�
 
 原因是它们具有可共享的属性，而不是已经被多个进程同时使用。
 
-### 3.4 /proc/\<PID\>/smaps_rollup
+### 3.3 /proc/\<PID\>/smaps_rollup
 
 对于进程实际驻留内存的信息，/proc 文件中有更详细的内容:
 
@@ -322,3 +322,14 @@ Process A                  Process B
 | `Private_Dirty` | 当前只有一个映射使用，且页面是脏的  |
 
 这里的 Dirty（脏） 通常表示页面内容被修改过，与原始后备存储状态不一致；但对匿名内存来说，并不意味着一定存在需要写回的磁盘文件。
+
+### 3.4 /proc/meminfo 中的 buffer 和 cache
+
+从 /proc/meminfo 和 vmstat 命令中都能读到 Buffer 和 Cache 的值。
+Buffer 是对磁盘数据的缓存，Cache 是文件数据的缓存，它们既会用在读请求中，也会用在写请求中。
+
+磁盘是一个块设备，可以划分为不同的分区；在分区之上再创建文件系统，挂载到某个目录，之后才可以在这个目录中读写文件。
+在读写普通文件时，会经过文件系统，由文件系统负责与磁盘交互；而读写磁盘或者分区时，就会跳过文件系统，也就是所谓的“裸I/O”。
+
+理论上，一个文件读首先到Block Buffer, 然后到Page Cache。有了文件系统才有了Page Cache。
+在老的Linux上这两个Cache是分开的。那这样对于文件数据，会被Cache两次。后期Linux把这两个Cache统一了。对于文件，Page Cache指向Block Buffer，对于非文件则是Block Buffer。这样就如文件实验的结果，文件操作，只影响Page Cache，Raw操作，则只影响Buffer. 
